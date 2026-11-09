@@ -267,6 +267,10 @@ const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('handoff3:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('handoff3:'+k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem('handoff3:'+k)}catch(e){}}};
 const MAX_STRIKES=3;
+/* Modes: 'daily' and 'solo' (Endless) end on three strikes; 'free' (Unlimited) never does: a wrong answer only counts as a miss. */
+const isFree=m=>m==='free';
+const modeName=x=>x.mode==='daily'?`Daily No. ${x.daily}`:isFree(x.mode)?'Unlimited':'Endless';
+const missTxt=(n,m)=>`${n} ${isFree(m)?'miss':'strike'}${n===1?'':isFree(m)?'es':'s'}`;
 
 let D,FR,COL,TN,P;
 let byFr=[],byCol=[],pIdx=[],tIdx=[],cIdx=[],TEAMS=[];
@@ -397,6 +401,7 @@ function answer(kind,i){
     focusInput();
   } else {
     G.strikes++;persist();
+    if(isFree(G.mode)){stamp();live(`Not quite. ${msg}`);renderBar();setSay('bad',`Not quite. ${msg} Try again.`);focusInput();return}
     stamp();live(`Strike ${G.strikes}. ${msg}`);
     if(G.strikes>=MAX_STRIKES){G.lastMiss=msg;return setTimeout(()=>endGame('strikes'),650)}
     renderBar();setSay('bad',`Strike ${G.strikes} of 3. ${msg}`);
@@ -480,7 +485,7 @@ function openSave(id){
   const g=restore(s);
   if(!g)return renderSnapshot(s);
   G=g;closeOv();
-  if(!G.over&&G.strikes>=MAX_STRIKES){G.lastMiss=G.lastMiss||'Three strikes.';return endGame('strikes')}
+  if(!G.over&&!isFree(G.mode)&&G.strikes>=MAX_STRIKES){G.lastMiss=G.lastMiss||'Three strikes.';return endGame('strikes')}
   if(G.over)return renderOver();
   renderGame();window.scrollTo(0,0);
   if(!validNow(1).length)return endGame('dead');
@@ -498,14 +503,14 @@ const dayLabel=(ts)=>{const d=new Date(ts),n=new Date();const same=(a,b)=>a.toDa
   return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})}
 function statusOf(x){if(!x.over)return ['live','In progress'];return ['done',x.end==='strikes'?'Struck out':x.end==='dead'?'Dead end':'Ended']}
 function saveRow(x){
-  const [cls,st]=statusOf(x),mode=x.mode==='daily'?`Daily No. ${x.daily}`:'Endless';
+  const [cls,st]=statusOf(x),mode=modeName(x);
   saveMaps();const tb=k=>{const f=tGet(k);return f!=null&&f!==undefined&&FR[f].ab?badge(f,'sm'):''};
   const path=x.n?`${tb(x.start)}<span class="sv-arr">›</span><span class="sv-n">${x.n} link${x.n===1?'':'s'}</span><span class="sv-arr">›</span>${tb(x.cur)}`:`${tb(x.start)}<span class="sv-n">No links yet</span>`;
   const firstTxt=x.first?esc(`${x.first[0]} › ${x.first[1]} › ${x.first[2]} › ${x.first[3]} › ${x.first[4]}`):x.now&&x.now[1]?esc(x.now.filter(Boolean).join(' › ')):'';
   return `<li class="sv" data-id="${esc(x.id)}">
     <button type="button" class="sv-main" data-open="${esc(x.id)}" aria-label="${x.over?'View':'Continue'} ${esc(mode)} chain from ${esc(dayLabel(x.updated))}, ${x.n} links, ${esc(st)}">
       <span class="sv-top"><b>${esc(mode)}</b><span class="sv-st ${cls}">${esc(st)}</span>${x.pinned?'<span class="sv-pin" title="Kept">★</span>':''}<span class="sv-when">${esc(dayLabel(x.updated))}</span></span>
-      <span class="sv-path">${path}${!x.over&&x.strikes?`<span class="sv-k">${x.strikes} strike${x.strikes>1?'s':''}</span>`:''}</span>
+      <span class="sv-path">${path}${!x.over&&x.strikes?`<span class="sv-k">${missTxt(x.strikes,x.mode)}</span>`:''}</span>
       ${firstTxt?`<span class="sv-first">${firstTxt}${x.n>1?' …':''}</span>`:''}
     </button>
     <div class="sv-act">
@@ -553,7 +558,7 @@ function renderSnapshot(s){
   G=null;closeOv();
   const rows=s.snap.links.map((r,k)=>`<li><span class="no">${k+1}</span><div class="path">${r.map(t=>`<span class="chip"><span>${esc(t)}</span></span>`).join(AR)}</div></li>`);
   $('#app').innerHTML=`<div class="sv-head"><button type="button" class="tbtn" id="svBack">‹ Saved chains</button></div>
-  <div class="card"><div class="card-h"><h2>${esc(s.mode==='daily'?'Daily No. '+s.daily:'Endless')}</h2><span>${s.snap.links.length} links</span></div>
+  <div class="card"><div class="card-h"><h2>${esc(modeName(s))}</h2><span>${s.snap.links.length} links</span></div>
   <div class="card-b"><p class="empty" style="margin-top:0">The player data has changed since this chain was saved, so it can only be shown as text and can’t be continued.</p>
   <ol class="links">${rows.reverse().join('')||'<li>No links.</li>'}</ol></div></div>`;
   $('#svBack').onclick=renderSaved;window.scrollTo(0,0);
@@ -594,10 +599,10 @@ function hideSugg(){const box=$('#sugg');if(box){box.hidden=true;$('#q')?.setAtt
 /* ---------- end ---------- */
 function shareText(){
   const n=G.links.length;
-  const head=G.mode==='daily'?`Hand-Off Daily No. ${G.daily}: ${n} link${n===1?'':'s'}`:`Hand-Off: ${n} link${n===1?'':'s'}`;
+  const head=G.mode==='daily'?`Hand-Off Daily No. ${G.daily}: ${n} link${n===1?'':'s'}`:isFree(G.mode)?`Hand-Off Unlimited: ${n} link${n===1?'':'s'}`:`Hand-Off: ${n} link${n===1?'':'s'}`;
   const teams=[G.startTeam,...G.links.map(l=>l.next)].map(f=>FR[f].nick);
   const path=teams.length>8?[...teams.slice(0,4),'…',...teams.slice(-3)]:teams;
-  return `${head} ${'❌'.repeat(G.strikes)}\n${path.join(' → ')}`;
+  return `${head}${isFree(G.mode)?(G.strikes?` (${missTxt(G.strikes,G.mode)})`:''):' '+'❌'.repeat(G.strikes)}\n${path.join(' → ')}`;
 }
 function closeOv(){const ov=$('#ov');ov.hidden=true;ov.innerHTML=''}
 /* ---------- v4 view: light cards ---------- */
@@ -616,11 +621,11 @@ const AR='<span class="arr" aria-hidden="true">›</span>';
 function metaLine(o){const b=[];if(o.pos)b.push(esc(posName(o.pos)));b.push(fmtSpan(o.y0,o.y1));if(o.hof)b.push('<span class="hof">Hall of Fame</span>');if(o.mvp)b.push(`${o.mvp>1?o.mvp+'× ':''}MVP`);if(o.pb)b.push(`${o.pb}× Pro Bowl`);return `<div class="m">${b.map(x=>`<span>${x}</span>`).join('')}</div>`}
 
 function hudInner(){
-  const mode=G.mode==='daily'?`Daily No. ${G.daily}<small>Same start team for everyone today</small>`:`Endless<small>Random start team</small>`;
+  const mode=G.mode==='daily'?`Daily No. ${G.daily}<small>Same start team for everyone today</small>`:isFree(G.mode)?`Unlimited<small>No strikes, take your time</small>`:`Endless<small>Random start team</small>`;
   return `<div class="mode">${mode}</div>
     <div class="stat">Links <b>${G.links.length}</b></div>
     ${G.lap>1?`<div class="stat">Lap <b>${G.lap}</b></div>`:''}
-    <div class="stat" aria-label="${G.strikes} of 3 strikes">Strikes <span class="dots">${[0,1,2].map(k=>`<i class="${k<G.strikes?'on':''}"></i>`).join('')}</span></div>`;
+    ${isFree(G.mode)?`<div class="stat" aria-label="${missTxt(G.strikes,G.mode)}">Misses <b>${G.strikes}</b></div>`:`<div class="stat" aria-label="${G.strikes} of 3 strikes">Strikes <span class="dots">${[0,1,2].map(k=>`<i class="${k<G.strikes?'on':''}"></i>`).join('')}</span></div>`}`;
 }
 function renderBar(){const h=$('#hud');if(h&&G)h.innerHTML=hudInner()}
 
@@ -630,7 +635,7 @@ function renderHome(){
   const PHI=TEAMS.find(i=>FR[i].ab==='PHI'),BAL=TEAMS.find(i=>FR[i].ab==='BAL'),ALA=COL.indexOf('Alabama');
   const dk=store.get('daily-'+todayKey(),null),best=store.get('best',0);
   const ix=saveIndex(),liveDaily=ix.find(x=>!x.over&&x.mode==='daily'&&x.day===todayKey()),lastLive=ix.find(x=>!x.over);
-  const contMode=lastLive?(lastLive.mode==='daily'?`Daily No. ${lastLive.daily}`:'Endless'):'';
+  const contMode=lastLive?modeName(lastLive):'';const bestFree=store.get('best-free',0);
   const d=new Date().toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
   $('#app').innerHTML=`
   <div class="card hero" style="margin-top:18px">
@@ -640,10 +645,11 @@ function renderHome(){
     <div class="btns">
       ${liveDaily?`<button class="btn pri" data-open="${esc(liveDaily.id)}">Continue Daily No. ${dailyNo()} <small>· ${liveDaily.n} link${liveDaily.n===1?'':'s'}</small></button>`:`<button class="btn pri" data-go="daily">Daily No. ${dailyNo()}${dk!=null?` <small>· today ${dk}</small>`:''}</button>`}
       <button class="btn" data-go="solo">Endless${best?` <small>· best ${best}</small>`:''}</button>
+      <button class="btn" data-go="free">Unlimited <small>· ${bestFree?`best ${bestFree}`:'no strikes'}</small></button>
     </div>
-    <div class="meta">${esc(d)} · No clock · 3 strikes</div>
+    <div class="meta">${esc(d)} · No clock · 3 strikes in Daily and Endless · Unlimited has no strikes</div>
   </div>
-  ${lastLive&&lastLive!==liveDaily?`<div class="card"><div class="card-b" style="padding-top:16px"><div class="cont"><div class="tx"><b>Continue your ${esc(contMode)} chain</b><span>${lastLive.n} link${lastLive.n===1?'':'s'}${lastLive.strikes?` · ${lastLive.strikes} strike${lastLive.strikes>1?'s':''}`:''} · ${esc(dayLabel(lastLive.updated))}</span></div><button type="button" class="sv-go pri" data-open="${esc(lastLive.id)}">Continue</button></div></div></div>`:''}
+  ${lastLive&&lastLive!==liveDaily?`<div class="card"><div class="card-b" style="padding-top:16px"><div class="cont"><div class="tx"><b>Continue your ${esc(contMode)} chain</b><span>${lastLive.n} link${lastLive.n===1?'':'s'}${lastLive.strikes?` · ${missTxt(lastLive.strikes,lastLive.mode)}`:''} · ${esc(dayLabel(lastLive.updated))}</span></div><button type="button" class="sv-go pri" data-open="${esc(lastLive.id)}">Continue</button></div></div></div>`:''}
   ${savedCard(3,lastLive&&lastLive!==liveDaily?lastLive.id:null)}
   <div class="card">
     <div class="card-h"><h2>How to play</h2><span>Four answers make one link</span></div>
@@ -664,6 +670,7 @@ function renderHome(){
       <li><b>Each team once.</b> When all 32 teams are used, they reset and the chain keeps going. Old names count: the Oilers are the Titans.</li>
       <li><b>Each player once.</b> Players can never be reused.</li>
       <li><b>Three strikes.</b> A wrong answer or a repeat is a strike. The third strike ends the game.</li>
+      <li><b>Unlimited mode.</b> No strikes: guess as many times as you like. Your chain only ends when you give up or nobody is left.</li>
     </ul></div>
   </div>
   <p class="foot">Rosters 1920–2026 from the project’s verified NFL database (built ${esc(D.built)}). Headshots are official NFL photos where the player could be matched for certain; everyone else shows initials.</p>`;
@@ -746,7 +753,7 @@ function endGame(why){
   const could=validNow(6),phase=G.phase;
   const ask={A:`a ${FR[G.team].nick} player`,COL:G.A!=null?`${decode(G.A).name}’s college`:'',B:G.col!=null?`a ${COL[G.col]} player`:'',TEAM:G.B!=null?`a team for ${decode(G.B).name}`:''}[phase];
   G.over=true;G.end=why;const n=G.links.length;
-  const key=G.mode==='daily'?'best-daily':'best';const best=store.get(key,0);G.best=Math.max(best,n);store.set(key,G.best);G.newBest=n>best&&n>0;
+  const key=G.mode==='daily'?'best-daily':isFree(G.mode)?'best-free':'best';const best=store.get(key,0);G.best=Math.max(best,n);store.set(key,G.best);G.newBest=n>best&&n>0;
   if(G.mode==='daily'){const dk='daily-'+(G.day||todayKey());if(store.get(dk,null)==null)store.set(dk,n)}
   persist();renderOver(could);
 }
@@ -756,6 +763,7 @@ function renderOver(could){
   const ask={A:`a ${FR[G.team].nick} player`,COL:G.A!=null?`${decode(G.A).name}’s college`:'',B:G.col!=null?`a ${COL[G.col]} player`:'',TEAM:G.B!=null?`a team for ${decode(G.B).name}`:''}[phase];
   const head=why==='strikes'?'Strike three':why==='dead'?'Dead end':'Game over';
   const reason=why==='strikes'?esc(G.lastMiss||''):why==='dead'?`Nobody is left for ${esc(ask)}.`:'You ended the game.';
+  const reason2=isFree(G.mode)?` ${G.strikes?missTxt(G.strikes,G.mode).replace(/^1 miss$/,'One miss')+' along the way.':'No misses at all.'}`:'';
   const cl=could.map(x=>x.p?cPly(x.p):x.c!=null?cCol(x.c):cTeam(x.t)).join('');
   const share=shareText();
   $('#app').innerHTML=`
@@ -765,7 +773,7 @@ function renderOver(could){
     <div class="big">${n}</div>
     <div class="bl">link${n===1?'':'s'}</div>
     <div class="best">${newBest?'New best!':'Best: '+G.best}</div>
-    <p class="why">${reason}</p>
+    <p class="why">${reason}${reason2}</p>
     ${cl&&why!=='dead'?`<div class="could"><div class="lb">For ${esc(ask)}, you could have said</div><div class="path">${cl}</div></div>`:''}
     <div class="share" id="shareTxt">${esc(share)}</div>
     <div class="btns"><button class="btn pri" id="ovAgain">${G.mode==='daily'?'Play today’s again':'Play again'}</button><button class="btn" id="ovCopy">Copy result</button></div>
@@ -784,6 +792,7 @@ function showRules(){const ov=$('#ov');ov.hidden=false;ov.innerHTML=`<div class=
     <li><b>Each team once.</b> After all 32 are used they reset and the chain keeps going. Old names count: the Oilers are the Titans.</li>
     <li><b>Each player once.</b></li>
     <li><b>Three strikes.</b> A wrong answer or a repeat is a strike. No clock.</li>
+    <li><b>Unlimited mode.</b> No strikes at all. The chain ends only when you give up or hit a dead end.</li>
   </ul>
   <div class="btns"><button class="btn pri" id="rClose">${G&&!G.over?'Back to the game':'Got it'}</button></div></div>`;$('#rClose').onclick=closeOv;$('#rClose').focus()}
 $('#rulesBtn').onclick=showRules;
