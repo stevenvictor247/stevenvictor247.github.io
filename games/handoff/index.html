@@ -206,6 +206,46 @@ button{cursor:pointer}
   .hbtn .lg{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* saved chains */
+.svl{list-style:none;margin:0;padding:0}
+.sv{border-top:1px solid var(--line);padding:12px 0}
+.sv:first-child{border-top:0;padding-top:2px}
+.sv-main{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.sv-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px}
+.sv-when{margin-left:auto;font-size:12.5px;color:var(--mute);font-weight:600}
+.sv-st{font-size:11.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;border-radius:999px;padding:2px 8px}
+.sv-st.live{background:var(--brand-soft);color:var(--brand)}
+.sv-st.done{background:var(--soft);color:var(--ink2)}
+.sv-pin{color:#b7791f;font-size:14px}
+.sv-path{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.sv-arr{color:var(--mute);font-weight:700}
+.sv-n{font-size:14px;font-weight:700;color:var(--ink2)}
+.sv-k{font-size:12.5px;font-weight:700;color:var(--bad);margin-left:4px}
+.sv-first{display:block;margin-top:6px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-act{display:flex;gap:8px;margin-top:10px;align-items:center}
+.sv-go{height:36px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line2);background:#fff;font:700 14px Inter,system-ui,sans-serif;color:var(--ink)}
+.sv-go.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.sv-go.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.sv-ic{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line2);background:#fff;display:grid;place-items:center;font-size:17px;color:var(--ink2);padding:0}
+.sv-ic[aria-pressed="true"]{color:#b7791f;border-color:#e9d38c;background:#fdf6e3}
+.sv-ic svg{width:17px;height:17px}
+.sv-act .sv-go{margin-right:auto}
+.sv-confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fef3f2;font-size:14px;font-weight:600;color:var(--ink)}
+.sv-confirm span{flex:1 1 100%}
+.sv-more{margin:12px 0 0;text-align:center}
+.sv-note{font-size:12.5px;color:var(--mute);margin:14px 0 0}
+.sv-head{margin:14px 0 -4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tab{height:34px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line2);background:#fff;font:700 13px Inter,system-ui,sans-serif;color:var(--ink2)}
+.tab small{font-weight:600;color:var(--mute)}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}.tab.on small{color:#cfd4db}
+.cont{display:flex;align-items:center;gap:12px}
+.cont .tx{flex:1;min-width:0}
+.cont .tx b{display:block;font-size:15px}
+.cont .tx span{font-size:13px;color:var(--mute)}
+.saved-ok{font-size:12.5px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:#fff;font-size:14px;font-weight:600;padding:10px 16px;border-radius:12px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 
 <header class="top"><div class="row">
@@ -225,7 +265,7 @@ button{cursor:pointer}
 'use strict';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('handoff3:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('handoff3:'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('handoff3:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('handoff3:'+k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem('handoff3:'+k)}catch(e){}}};
 const MAX_STRIKES=3;
 
 let D,FR,COL,TN,P;
@@ -307,9 +347,9 @@ function newGame(mode,forcedTeam){
   if(forcedTeam!=null) start=forcedTeam;
   else if(mode==='daily'){const rnd=seeded('handoff-chain-'+todayKey());start=TEAMS[Math.floor(rnd()*TEAMS.length)]}
   else start=TEAMS[Math.floor(Math.random()*TEAMS.length)];
-  G={mode,daily:mode==='daily'?dailyNo():null,phase:'A',team:start,startTeam:start,A:null,col:null,B:null,
+  G={id:newId(),day:todayKey(),created:Date.now(),mode,daily:mode==='daily'?dailyNo():null,phase:'A',team:start,startTeam:start,A:null,col:null,B:null,
      usedTeams:new Set([start]),lap:1,usedCol:new Set(),usedPlayers:new Set(),links:[],strikes:0,over:false,end:null};
-  closeOv();renderGame();focusInput();window.scrollTo(0,0);
+  persist();closeOv();renderGame();focusInput();window.scrollTo(0,0);
 }
 const teamsLeftFor=o=>[...o.frs].filter(f=>FR[f].ab&&!G.usedTeams.has(f));
 const colsLeftFor=o=>o.cs.filter(c=>!G.usedCol.has(c));
@@ -349,13 +389,14 @@ function answer(kind,i){
     }
   }
   if(ok){
+    persist();
     renderGame(true);
     if(G.justReset){setSay('good','All 32 teams used. The board resets and the chain keeps going.');G.justReset=false}
     live(G.phase==='A'?`Link ${G.links.length} done.`:'Correct.');
     if(!validNow(1).length) return endGame('dead');
     focusInput();
   } else {
-    G.strikes++;
+    G.strikes++;persist();
     stamp();live(`Strike ${G.strikes}. ${msg}`);
     if(G.strikes>=MAX_STRIKES){G.lastMiss=msg;return setTimeout(()=>endGame('strikes'),650)}
     renderBar();setSay('bad',`Strike ${G.strikes} of 3. ${msg}`);
@@ -371,6 +412,151 @@ function validNow(limit=6){
   else{for(const f of teamsLeftFor(decode(G.B)))out.push({t:f})}
   out.sort((x,y)=>((y.p&&y.p.sc)||0)-((x.p&&x.p.sc)||0));
   return out.slice(0,limit);
+}
+
+/* ---------- saved chains ----------
+   Every game is saved on this device as it is played (after each answer, strike and ending), so any chain can be reopened later.
+   Players are stored by their database id, teams by franchise key and colleges by name, so saves survive data updates.
+   Each save also keeps a plain-text copy of the chain, so it can still be shown if the data ever changes under it. */
+const SAVE_V=1,KEEP_FINISHED=60;
+let pid2i=null,frk2i=null,col2i=null;
+function saveMaps(){
+  if(pid2i)return;
+  pid2i=new Map();P.forEach((r,i)=>{if(r[15])pid2i.set(r[15],i)});
+  frk2i=new Map(FR.map((f,i)=>[f.k,i]));
+  col2i=new Map();COL.forEach((c,i)=>col2i.set(norm(c),i));
+  if(D.cal)for(const [i,al] of Object.entries(D.cal))for(const a of al){const k=norm(a);if(!col2i.has(k))col2i.set(k,Number(i))}
+}
+const pRef=i=>i==null?null:(P[i][15]||('n:'+P[i][0]+'|'+P[i][2]));
+const tRef=f=>f==null?null:FR[f].k;
+const cRef=c=>c==null?null:COL[c];
+function pGet(r){if(r==null)return null;if(r.startsWith('n:')){const [n,y]=r.slice(2).split('|');for(let i=0;i<P.length;i++)if(P[i][0]===n&&String(P[i][2])===y)return i;return undefined}const i=pid2i.get(r);return i==null?undefined:i}
+function tGet(r){if(r==null)return null;const i=frk2i.get(r);return i==null?undefined:i}
+function cGet(r){if(r==null)return null;const i=col2i.get(norm(r));return i==null?undefined:i}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function saveIndex(){const x=store.get('saves',[]);return Array.isArray(x)?x:[]}
+function writeIndex(ix){return store.set('saves',ix)}
+function snapRow(team,A,col,B,next){return [FR[team].nick,A!=null?P[A][0]:null,col!=null?COL[col]:null,B!=null?P[B][0]:null,next!=null?FR[next].nick:null]}
+function serialize(){
+  return {v:SAVE_V,id:G.id,mode:G.mode,daily:G.daily,day:G.day,created:G.created,updated:Date.now(),
+    st:{phase:G.phase,team:tRef(G.team),start:tRef(G.startTeam),A:pRef(G.A),col:cRef(G.col),B:pRef(G.B),lap:G.lap,
+      ut:[...G.usedTeams].map(tRef),uc:[...G.usedCol].map(cRef),up:[...G.usedPlayers].map(pRef),
+      links:G.links.map(l=>({t:tRef(l.team),a:pRef(l.A),c:cRef(l.col),b:pRef(l.B),n:tRef(l.next),l:l.lap})),
+      strikes:G.strikes,over:G.over,end:G.end,lastMiss:G.lastMiss||'',best:G.best||0,newBest:!!G.newBest},
+    snap:{links:G.links.map(l=>snapRow(l.team,l.A,l.col,l.B,l.next)),cur:G.over&&G.end==='dead'?null:snapRow(G.team,G.A,G.col,G.B,null)}};
+}
+function summary(s,pinned){
+  const st=s.st,last=s.snap.links.length?s.snap.links[s.snap.links.length-1]:null;
+  return {id:s.id,mode:s.mode,daily:s.daily,day:s.day,created:s.created,updated:s.updated,pinned:!!pinned,n:st.links.length,over:st.over,end:st.end,strikes:st.strikes,
+    start:st.start,cur:st.team,first:s.snap.links[0]||null,last,now:s.snap.cur};
+}
+let saveWarned=false;
+function persist(){
+  if(!G||!G.id)return;
+  const s=serialize();let ix=saveIndex();const old=ix.find(x=>x.id===G.id);
+  ix=ix.filter(x=>x.id!==G.id);ix.unshift(summary(s,old&&old.pinned));
+  // keep every unfinished or kept chain; trim the oldest finished ones beyond KEEP_FINISHED
+  let fin=0;const drop=[];ix=ix.filter(x=>{if(x.over&&!x.pinned){fin++;if(fin>KEEP_FINISHED){drop.push(x.id);return false}}return true});
+  drop.forEach(id=>store.del('save:'+id));
+  let ok=store.set('save:'+G.id,s)&&writeIndex(ix);
+  for(let tries=0;!ok&&tries<20;tries++){ // storage full: free the oldest finished, unkept chain and try again
+    const k=[...ix].reverse().find(x=>x.over&&!x.pinned&&x.id!==G.id);if(!k)break;
+    ix=ix.filter(x=>x.id!==k.id);store.del('save:'+k.id);ok=store.set('save:'+G.id,s)&&writeIndex(ix);
+  }
+  if(!ok&&!saveWarned){saveWarned=true;toast('This chain couldn’t be saved: this device’s storage is full or blocked.')}
+}
+function restore(s){
+  saveMaps();const st=s.st,bad=[];
+  const P_=r=>{const i=pGet(r);if(i===undefined)bad.push(r);return i},T_=r=>{const i=tGet(r);if(i===undefined)bad.push(r);return i},C_=r=>{const i=cGet(r);if(i===undefined)bad.push(r);return i};
+  const g={id:s.id,mode:s.mode,daily:s.daily,day:s.day,created:s.created,phase:st.phase,team:T_(st.team),startTeam:T_(st.start),A:P_(st.A),col:C_(st.col),B:P_(st.B),lap:st.lap,
+    usedTeams:new Set(st.ut.map(T_)),usedCol:new Set(st.uc.map(C_)),usedPlayers:new Set(st.up.map(P_)),
+    links:st.links.map(l=>({team:T_(l.t),A:P_(l.a),col:C_(l.c),B:P_(l.b),next:T_(l.n),lap:l.l})),
+    strikes:st.strikes,over:st.over,end:st.end,lastMiss:st.lastMiss,best:st.best,newBest:st.newBest};
+  return bad.length?null:g;
+}
+function openSave(id){
+  const s=store.get('save:'+id,null);
+  if(!s||s.v!==SAVE_V){toast('That chain couldn’t be found on this device.');return renderSaved()}
+  const g=restore(s);
+  if(!g)return renderSnapshot(s);
+  G=g;closeOv();
+  if(!G.over&&G.strikes>=MAX_STRIKES){G.lastMiss=G.lastMiss||'Three strikes.';return endGame('strikes')}
+  if(G.over)return renderOver();
+  renderGame();window.scrollTo(0,0);
+  if(!validNow(1).length)return endGame('dead');
+  setSay('good',`Welcome back. Link ${G.links.length+1}, ${['player','college','player','team'][{A:0,COL:1,B:2,TEAM:3}[G.phase]]} next.`);
+  focusInput();
+}
+function delSave(id){store.del('save:'+id);writeIndex(saveIndex().filter(x=>x.id!==id))}
+function pinSave(id){const ix=saveIndex();const x=ix.find(x=>x.id===id);if(x){x.pinned=!x.pinned;writeIndex(ix)}return x&&x.pinned}
+function toast(t){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),3200)}
+
+const dayLabel=(ts)=>{const d=new Date(ts),n=new Date();const same=(a,b)=>a.toDateString()===b.toDateString();const y=new Date(n);y.setDate(n.getDate()-1);
+  const t=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+  if(same(d,n))return 'Today, '+t;if(same(d,y))return 'Yesterday, '+t;
+  return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})}
+function statusOf(x){if(!x.over)return ['live','In progress'];return ['done',x.end==='strikes'?'Struck out':x.end==='dead'?'Dead end':'Ended']}
+function saveRow(x){
+  const [cls,st]=statusOf(x),mode=x.mode==='daily'?`Daily No. ${x.daily}`:'Endless';
+  saveMaps();const tb=k=>{const f=tGet(k);return f!=null&&f!==undefined&&FR[f].ab?badge(f,'sm'):''};
+  const path=x.n?`${tb(x.start)}<span class="sv-arr">›</span><span class="sv-n">${x.n} link${x.n===1?'':'s'}</span><span class="sv-arr">›</span>${tb(x.cur)}`:`${tb(x.start)}<span class="sv-n">No links yet</span>`;
+  const firstTxt=x.first?esc(`${x.first[0]} › ${x.first[1]} › ${x.first[2]} › ${x.first[3]} › ${x.first[4]}`):x.now&&x.now[1]?esc(x.now.filter(Boolean).join(' › ')):'';
+  return `<li class="sv" data-id="${esc(x.id)}">
+    <button type="button" class="sv-main" data-open="${esc(x.id)}" aria-label="${x.over?'View':'Continue'} ${esc(mode)} chain from ${esc(dayLabel(x.updated))}, ${x.n} links, ${esc(st)}">
+      <span class="sv-top"><b>${esc(mode)}</b><span class="sv-st ${cls}">${esc(st)}</span>${x.pinned?'<span class="sv-pin" title="Kept">★</span>':''}<span class="sv-when">${esc(dayLabel(x.updated))}</span></span>
+      <span class="sv-path">${path}${!x.over&&x.strikes?`<span class="sv-k">${x.strikes} strike${x.strikes>1?'s':''}</span>`:''}</span>
+      ${firstTxt?`<span class="sv-first">${firstTxt}${x.n>1?' …':''}</span>`:''}
+    </button>
+    <div class="sv-act">
+      <button type="button" class="sv-go ${x.over?'':'pri'}" data-open="${esc(x.id)}">${x.over?'View':'Continue'}</button>
+      <button type="button" class="sv-ic" data-pin="${esc(x.id)}" aria-pressed="${x.pinned?'true':'false'}" title="${x.pinned?'Kept: won’t be cleared automatically':'Keep this chain'}" aria-label="${x.pinned?'Stop keeping':'Keep'} this chain">${x.pinned?'★':'☆'}</button>
+      <button type="button" class="sv-ic" data-del="${esc(x.id)}" title="Delete" aria-label="Delete this chain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+    </div></li>`;
+}
+function wireSaves(root,after){
+  root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openSave(b.dataset.open));
+  root.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>{const on=pinSave(b.dataset.pin);toast(on?'Kept. This chain won’t be cleared automatically.':'No longer kept.');after()});
+  root.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const li=b.closest('.sv'),id=b.dataset.del;if(li.querySelector('.sv-confirm'))return;
+    const c=document.createElement('div');c.className='sv-confirm';
+    c.innerHTML=`<span>Delete this chain? This can’t be undone.</span><button type="button" class="sv-go danger">Delete</button><button type="button" class="sv-go">Cancel</button>`;
+    li.appendChild(c);const [yes,no]=c.querySelectorAll('button');
+    yes.onclick=()=>{delSave(id);toast('Chain deleted.');after()};no.onclick=()=>c.remove();no.focus();
+  });
+}
+function savedCard(limit,skip){
+  const all=saveIndex(),ix=all.filter(x=>!skip||x.id!==skip);if(!ix.length)return '';
+  const rows=ix.slice(0,limit).map(saveRow).join('');
+  return `<div class="card" id="savedCard"><div class="card-h"><h2>Saved chains</h2><span>${all.length} on this device</span></div>
+    <div class="card-b"><ul class="svl">${rows}</ul>${ix.length>limit?`<p class="sv-more"><button type="button" class="tbtn" id="seeAll">See all ${all.length} saved chains</button></p>`:''}</div></div>`;
+}
+let savedFilter='all';
+function renderSaved(){
+  G=null;closeOv();
+  const ix=saveIndex(),live_=ix.filter(x=>!x.over),fin=ix.filter(x=>x.over),kept=ix.filter(x=>x.pinned);
+  const list={all:ix,live:live_,done:fin,kept}[savedFilter]||ix;
+  const tab=(k,l,n)=>`<button type="button" class="tab${savedFilter===k?' on':''}" data-f="${k}" aria-pressed="${savedFilter===k}">${l} <small>${n}</small></button>`;
+  $('#app').innerHTML=`
+  <div class="sv-head"><button type="button" class="tbtn" id="svBack">‹ Home</button></div>
+  <div class="card"><div class="card-h"><h2>Saved chains</h2><span>Saved on this device</span></div>
+    <div class="card-b">
+      <div class="tabs" role="group" aria-label="Show">${tab('all','All',ix.length)}${tab('live','In progress',live_.length)}${tab('done','Finished',fin.length)}${tab('kept','Kept',kept.length)}</div>
+      ${list.length?`<ul class="svl">${list.map(saveRow).join('')}</ul>`:`<p class="empty">${ix.length?'Nothing here.':'No saved chains yet. Every game you play is saved here automatically.'}</p>`}
+      <p class="sv-note">Every game saves itself as you play. Unfinished chains and ones you keep (☆) stay until you delete them; only the ${KEEP_FINISHED} most recent finished chains are kept otherwise.</p>
+    </div></div>`;
+  $('#svBack').onclick=renderHome;
+  $('#app').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{savedFilter=b.dataset.f;renderSaved()});
+  wireSaves($('#app'),renderSaved);window.scrollTo(0,0);
+}
+function renderSnapshot(s){
+  G=null;closeOv();
+  const rows=s.snap.links.map((r,k)=>`<li><span class="no">${k+1}</span><div class="path">${r.map(t=>`<span class="chip"><span>${esc(t)}</span></span>`).join(AR)}</div></li>`);
+  $('#app').innerHTML=`<div class="sv-head"><button type="button" class="tbtn" id="svBack">‹ Saved chains</button></div>
+  <div class="card"><div class="card-h"><h2>${esc(s.mode==='daily'?'Daily No. '+s.daily:'Endless')}</h2><span>${s.snap.links.length} links</span></div>
+  <div class="card-b"><p class="empty" style="margin-top:0">The player data has changed since this chain was saved, so it can only be shown as text and can’t be continued.</p>
+  <ol class="links">${rows.reverse().join('')||'<li>No links.</li>'}</ol></div></div>`;
+  $('#svBack').onclick=renderSaved;window.scrollTo(0,0);
 }
 
 /* ---------- top bar ---------- */
@@ -443,6 +629,8 @@ function renderHome(){
   const hurts=decode(byName('Jalen Hurts')),henry=decode(byName('Derrick Henry'));
   const PHI=TEAMS.find(i=>FR[i].ab==='PHI'),BAL=TEAMS.find(i=>FR[i].ab==='BAL'),ALA=COL.indexOf('Alabama');
   const dk=store.get('daily-'+todayKey(),null),best=store.get('best',0);
+  const ix=saveIndex(),liveDaily=ix.find(x=>!x.over&&x.mode==='daily'&&x.day===todayKey()),lastLive=ix.find(x=>!x.over);
+  const contMode=lastLive?(lastLive.mode==='daily'?`Daily No. ${lastLive.daily}`:'Endless'):'';
   const d=new Date().toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
   $('#app').innerHTML=`
   <div class="card hero" style="margin-top:18px">
@@ -450,11 +638,13 @@ function renderHome(){
     <h1>Hand-Off</h1>
     <p>The NFL chain game. Link teams to players, players to colleges, and colleges back to teams. How long can you keep it going?</p>
     <div class="btns">
-      <button class="btn pri" data-go="daily">Daily No. ${dailyNo()}${dk!=null?` <small>· today ${dk}</small>`:''}</button>
+      ${liveDaily?`<button class="btn pri" data-open="${esc(liveDaily.id)}">Continue Daily No. ${dailyNo()} <small>· ${liveDaily.n} link${liveDaily.n===1?'':'s'}</small></button>`:`<button class="btn pri" data-go="daily">Daily No. ${dailyNo()}${dk!=null?` <small>· today ${dk}</small>`:''}</button>`}
       <button class="btn" data-go="solo">Endless${best?` <small>· best ${best}</small>`:''}</button>
     </div>
     <div class="meta">${esc(d)} · No clock · 3 strikes</div>
   </div>
+  ${lastLive&&lastLive!==liveDaily?`<div class="card"><div class="card-b" style="padding-top:16px"><div class="cont"><div class="tx"><b>Continue your ${esc(contMode)} chain</b><span>${lastLive.n} link${lastLive.n===1?'':'s'}${lastLive.strikes?` · ${lastLive.strikes} strike${lastLive.strikes>1?'s':''}`:''} · ${esc(dayLabel(lastLive.updated))}</span></div><button type="button" class="sv-go pri" data-open="${esc(lastLive.id)}">Continue</button></div></div></div>`:''}
+  ${savedCard(3,lastLive&&lastLive!==liveDaily?lastLive.id:null)}
   <div class="card">
     <div class="card-h"><h2>How to play</h2><span>Four answers make one link</span></div>
     <div class="card-b">
@@ -478,6 +668,7 @@ function renderHome(){
   </div>
   <p class="foot">Rosters 1920–2026 from the project’s verified NFL database (built ${esc(D.built)}). Headshots are official NFL photos where the player could be matched for certain; everyone else shows initials.</p>`;
   $('#app').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>newGame(b.dataset.go));
+  wireSaves($('#app'),renderHome);if($('#seeAll'))$('#seeAll').onclick=()=>{savedFilter='all';renderSaved()};
   window.scrollTo(0,0);
 }
 
@@ -523,13 +714,14 @@ function renderGame(){
       <div class="sugg" id="sugg" role="listbox" hidden></div></div>
     </form>
     <div class="say" id="say"></div>
-    <div class="ask-f"><span class="hint">Link ${G.links.length+1}</span><button type="button" class="tbtn" id="stuckBtn">Give up</button></div>
+    <div class="ask-f"><span class="hint">Link ${G.links.length+1} · <span class="saved-ok">Saved as you play</span></span><span><button type="button" class="tbtn" id="laterBtn">Finish later</button> · <button type="button" class="tbtn" id="stuckBtn">Give up</button></span></div>
   </div>
   ${chainCard(true)}
   ${boardCard()}
   ${colCard()}`;
   wireInput();
   $('#stuckBtn').onclick=()=>endGame('quit');
+  $('#laterBtn').onclick=()=>{persist();renderHome();toast('Saved. Pick it up any time from Continue on the home screen.')};
 }
 function setSay(kind,text){const m=$('#say');if(!m)return;m.className='say '+kind;m.innerHTML=(kind==='bad'?XIC:kind==='good'?OKIC:'')+`<span>${esc(text)}</span>`}
 function stamp(){const a=$('#askForm');if(!a)return;a.classList.remove('shake','hit');void a.offsetWidth;a.classList.add('shake','hit');clearTimeout(stamp.t);stamp.t=setTimeout(()=>a.classList.remove('hit'),1400)}
@@ -554,8 +746,14 @@ function endGame(why){
   const could=validNow(6),phase=G.phase;
   const ask={A:`a ${FR[G.team].nick} player`,COL:G.A!=null?`${decode(G.A).name}’s college`:'',B:G.col!=null?`a ${COL[G.col]} player`:'',TEAM:G.B!=null?`a team for ${decode(G.B).name}`:''}[phase];
   G.over=true;G.end=why;const n=G.links.length;
-  const key=G.mode==='daily'?'best-daily':'best';const best=store.get(key,0);G.best=Math.max(best,n);store.set(key,G.best);const newBest=n>best&&n>0;
-  if(G.mode==='daily'){const dk='daily-'+todayKey();if(store.get(dk,null)==null)store.set(dk,n)}
+  const key=G.mode==='daily'?'best-daily':'best';const best=store.get(key,0);G.best=Math.max(best,n);store.set(key,G.best);G.newBest=n>best&&n>0;
+  if(G.mode==='daily'){const dk='daily-'+(G.day||todayKey());if(store.get(dk,null)==null)store.set(dk,n)}
+  persist();renderOver(could);
+}
+function renderOver(could){
+  if(!could)could=G.end==='dead'?[]:validNow(6);
+  const why=G.end,phase=G.phase,n=G.links.length,newBest=G.newBest;
+  const ask={A:`a ${FR[G.team].nick} player`,COL:G.A!=null?`${decode(G.A).name}’s college`:'',B:G.col!=null?`a ${COL[G.col]} player`:'',TEAM:G.B!=null?`a team for ${decode(G.B).name}`:''}[phase];
   const head=why==='strikes'?'Strike three':why==='dead'?'Dead end':'Game over';
   const reason=why==='strikes'?esc(G.lastMiss||''):why==='dead'?`Nobody is left for ${esc(ask)}.`:'You ended the game.';
   const cl=could.map(x=>x.p?cPly(x.p):x.c!=null?cCol(x.c):cTeam(x.t)).join('');
@@ -571,10 +769,11 @@ function endGame(why){
     ${cl&&why!=='dead'?`<div class="could"><div class="lb">For ${esc(ask)}, you could have said</div><div class="path">${cl}</div></div>`:''}
     <div class="share" id="shareTxt">${esc(share)}</div>
     <div class="btns"><button class="btn pri" id="ovAgain">${G.mode==='daily'?'Play today’s again':'Play again'}</button><button class="btn" id="ovCopy">Copy result</button></div>
-    <p style="margin:14px 0 0"><button class="tbtn" id="ovHome">Back to home</button></p>
+    <p class="saved-ok" style="margin:14px 0 0">Saved on this device. Find it any time under Saved chains.</p>
+    <p style="margin:8px 0 0"><button class="tbtn" id="ovHome">Back to home</button> · <button class="tbtn" id="ovSaved">Saved chains</button></p>
   </div>
   ${chainCard(true)}`;
-  $('#ovAgain').onclick=()=>newGame(G.mode);$('#ovHome').onclick=renderHome;
+  $('#ovAgain').onclick=()=>newGame(G.mode);$('#ovHome').onclick=renderHome;$('#ovSaved').onclick=renderSaved;
   $('#ovCopy').onclick=()=>{const b=$('#ovCopy');const pick=()=>{const r=document.createRange();r.selectNodeContents($('#shareTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Press Ctrl+C'};try{navigator.clipboard.writeText(share).then(()=>{b.textContent='Copied'},pick)}catch(e){pick()}};
   window.scrollTo(0,0);$('#ovAgain').focus({preventScroll:true});
 }
@@ -589,12 +788,12 @@ function showRules(){const ov=$('#ov');ov.hidden=false;ov.innerHTML=`<div class=
   <div class="btns"><button class="btn pri" id="rClose">${G&&!G.over?'Back to the game':'Got it'}</button></div></div>`;$('#rClose').onclick=closeOv;$('#rClose').focus()}
 $('#rulesBtn').onclick=showRules;
 
-$('#homeBtn').onclick=()=>{closeOv();renderHome()};
+$('#homeBtn').onclick=()=>{closeOv();const was=G&&!G.over;if(was)persist();renderHome();if(was)toast('Your chain is saved. Tap Continue to pick it up.')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeOv()});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeOv()});
 
 window.__HO={get G(){return G},decode,search,answer,newGame,validNow,byName,endGame,TEAMS:()=>TEAMS,FR:()=>FR,COL:()=>COL,
-  team:ab=>TEAMS.find(i=>FR[i].ab===ab),col:n=>COL.indexOf(n)};
+  team:ab=>TEAMS.find(i=>FR[i].ab===ab),col:n=>COL.indexOf(n),saveIndex,openSave,renderSaved,renderHome,delSave,pinSave,store};
 load().then(renderHome).catch(err=>{$('#app').innerHTML=`<div class="loading"><div><b>Couldn’t load</b><p>${esc(err.message)}. Reload the page to try again.</p></div></div>`});
 })();
 </script>
